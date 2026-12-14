@@ -1,7 +1,7 @@
 {
   "name": "fufa",
   "version": "1.0.0",
-  "description": "Anonymous, temporary chat rooms. Nothing is stored.",
+  "description": "Anonymous chat rooms: vanishing rooms save nothing, saved rooms keep text messages.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
-  }
+    "socket.io": "^4.8.1",
+    "mongodb": "^7.0.0"
+  },
+  "license": "MIT"
 }
