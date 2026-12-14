@@ -103,6 +103,23 @@
   @keyframes boot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
   .terminal label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 8px; box-shadow: inset 0 0 0 1px var(--line); --cut: 10px; }
+  .modes input { position: absolute; opacity: 0; pointer-events: none; }
+  .modes label {
+    margin: 0; padding: 10px 8px; text-align: center; cursor: pointer; font-weight: 600; font-size: 15px;
+    color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: background .15s, color .15s;
+  }
+  .modes label svg { width: 16px; height: 16px; }
+  #modeLive:checked + label { background: rgba(255,46,136,.18); color: var(--magenta); box-shadow: inset 0 -2px 0 var(--magenta); }
+  #modeSaved:checked + label { background: rgba(0,229,255,.14); color: var(--cyan); box-shadow: inset 0 -2px 0 var(--cyan); }
+  .modes input:focus-visible + label { outline: 2px solid var(--volt); outline-offset: -2px; }
+  .mode-hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; min-height: 38px; }
+  .badge { display: inline-block; font-family: var(--ui); font-size: 11px; font-weight: 700; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; }
+  .badge.live { color: var(--magenta); box-shadow: inset 0 0 0 1px var(--magenta); }
+  .badge.saved { color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+  .divider { display: flex; align-items: center; gap: 10px; color: var(--cyan); font-family: var(--mono); font-size: 11px; margin: 16px 0 4px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .6; }
   .code-input {
     width: 100%; font-family: var(--mono); font-size: 22px; padding: 12px 14px;
     background: #090722; color: var(--volt); border: 1px solid var(--line); outline: none;
@@ -243,6 +260,16 @@
   }
   .toast.show { opacity: 1; }
 
+  .credit {
+    position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom));
+    text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .02em; pointer-events: none;
+  }
+  .credit b { color: var(--text); font-weight: 600; text-shadow: 0 0 10px rgba(255,46,136,.7); }
+  .credit-line { align-self: center; font-size: 12px; color: var(--muted); opacity: .8; margin: 2px 0 6px; }
+  .credit-line b { color: var(--text); font-weight: 600; }
+  #join:not(.hidden) ~ .credit { display: block; }
+  .credit { display: none; }
+
   @media (max-width: 520px) {
     #chat { border: 0; }
     .icon-btn .label, .mini-mark { display: none; }
@@ -261,9 +288,16 @@
 <main id="join">
   <h1 class="glitch" data-text="fufa">fufa</h1>
   <p class="tagline">Say it. Then it's gone.</p>
-  <p class="sub">Anonymous chat rooms. Nothing is saved. Refresh or leave and the conversation disappears.</p>
+  <p class="sub">Anonymous chat rooms. Pick vanishing for chats that disappear, or saved for a room that remembers.</p>
 
   <div class="terminal cut">
+    <div class="modes cut" role="radiogroup" aria-label="Room type">
+      <input type="radio" name="mode" id="modeLive" value="live" checked />
+      <label for="modeLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>Vanishing</label>
+      <input type="radio" name="mode" id="modeSaved" value="saved" />
+      <label for="modeSaved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Saved</label>
+    </div>
+    <p class="mode-hint" id="modeHint"></p>
     <label for="roomInput">Room code</label>
     <input id="roomInput" class="code-input cut" placeholder="night-market" maxlength="32"
            autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -274,14 +308,15 @@
     <div id="err" role="alert"></div>
   </div>
 
-  <p class="fine">You'll get a random Demon Slayer name like Rengoku-42 each time you join. Photos are view-only.</p>
+  <p class="fine">You'll get a random Demon Slayer name like Rengoku-42 each time you join. Photos are always view-only.</p>
 </main>
+<p class="credit">Made with ❤️ and 🚬 by <b>Shubham Jha</b></p>
 
 <section id="chat" class="hidden" aria-label="Chat room">
   <header>
     <span class="mini-mark" aria-hidden="true">fufa</span>
     <div class="room-info">
-      <div class="room-code">#<span id="roomName"></span></div>
+      <div class="room-code">#<span id="roomName"></span><span class="badge" id="modeBadge"></span></div>
       <div class="room-meta"><span class="live"></span><span><span id="online">1</span> here · you're <b id="me"></b></span></div>
     </div>
     <button class="icon-btn cut" id="copyBtn" title="Copy invite link">
@@ -323,8 +358,20 @@
   let socket = null, me = null, typingTimer = null, lastFrom = null, lastGroup = null;
   const photos = new Map(); // photo id -> decoded image, kept only in memory, never put in the page
 
-  const linkRoom = new URLSearchParams(location.search).get("room");
+  const params = new URLSearchParams(location.search);
+  const linkRoom = params.get("room");
   if (linkRoom) $("roomInput").value = linkRoom;
+  if (params.get("saved") === "1") $("modeSaved").checked = true;
+
+  const HINTS = {
+    live: "Nothing is saved. Refresh or leave and the conversation disappears.",
+    saved: "Text messages stay in this room. Anyone with the code can read them later. Photos still vanish."
+  };
+  const isSaved = () => $("modeSaved").checked;
+  function showHint() { $("modeHint").textContent = HINTS[isSaved() ? "saved" : "live"]; }
+  $("modeLive").onchange = $("modeSaved").onchange = showHint;
+  showHint();
+  let inSaved = false;
 
   const NEON = ["#00E5FF", "#E8FF3A", "#7CFFB2", "#B28CFF", "#FF9F43", "#5CC8FF", "#FF6BD6", "#9DFF5C"];
   function colorFor(name) {
@@ -337,9 +384,18 @@
   const randomRoom = () => Math.random().toString(36).slice(2, 8);
 
   function scrollDown() { $("msgs").scrollTop = $("msgs").scrollHeight; }
+  function addCredit() {
+    const c = document.createElement("div");
+    c.className = "credit-line";
+    c.innerHTML = "Made with ❤️ and 🚬 by <b>Shubham Jha</b>";
+    $("msgs").append(c);
+  }
   function clearEmpty() { const e = $("msgs").querySelector(".empty"); if (e) e.remove(); }
   function showEmpty() {
-    $("msgs").innerHTML = '<div class="empty"><strong>Channel open</strong>Share the invite link, then say something. Messages and photos vanish when you leave.</div>';
+    const text = inSaved
+      ? "Share the invite link, then say something. Messages here stay for anyone who joins later."
+      : "Share the invite link, then say something. Messages and photos vanish when you leave.";
+    $("msgs").insertAdjacentHTML("beforeend", '<div class="empty"><strong>Channel open</strong>' + text + '</div>');
   }
 
   // Text "decrypts" into place: random glyphs resolve left to right.
@@ -384,7 +440,7 @@
     return stack;
   }
 
-  function addMsg({ from, text, time }) {
+  function addMsg({ from, text, time }, instant) {
     const stack = groupFor(from);
     const b = document.createElement("div");
     b.className = "bubble cut";
@@ -393,7 +449,7 @@
     t.textContent = clock(time || Date.now());
     b.append(span, t);
     stack.append(b);
-    decode(span, text); // textContent only: safe from HTML injection
+    if (instant) span.textContent = text; else decode(span, text); // textContent only: safe from HTML injection
     scrollDown();
   }
 
@@ -571,7 +627,7 @@
     };
 
     socket.on("connect", () => {
-      socket.emit("join", roomId, (res) => {
+      socket.emit("join", { room: roomId, saved: isSaved() }, (res) => {
         done();
         if (!res.ok) { $("err").textContent = res.error; socket.disconnect(); return; }
         me = res.name;
@@ -580,9 +636,22 @@
         $("online").textContent = res.online;
         $("join").classList.add("hidden");
         $("chat").classList.remove("hidden");
-        history.replaceState(null, "", "?room=" + encodeURIComponent(res.room));
+        inSaved = !!res.saved;
+        $("modeBadge").textContent = inSaved ? "Saved" : "Vanishing";
+        $("modeBadge").className = "badge " + (inSaved ? "saved" : "live");
+        history.replaceState(null, "", "?room=" + encodeURIComponent(res.room) + (inSaved ? "&saved=1" : ""));
         lastFrom = null; lastGroup = null;
-        if (res.online > 1) addSys("You joined as " + me); else showEmpty();
+        addCredit();
+        const past = res.history || [];
+        if (past.length) {
+          past.forEach((m) => addMsg(m, true));
+          const d = document.createElement("div");
+          d.className = "divider"; d.textContent = "you joined as " + me;
+          $("msgs").append(d);
+          lastFrom = null; lastGroup = null;
+          scrollDown();
+        } else if (res.online > 1) addSys("You joined as " + me);
+        else showEmpty();
         $("text").focus();
       });
     });
