@@ -114,11 +114,19 @@
     $("msgs").scrollTop = $("msgs").scrollHeight;
   }
 
+  let joining = false;
   function join(roomId) {
+    if (joining) return;                 // ignore double clicks / Enter + click
+    joining = true;
+    $("joinBtn").disabled = $("newBtn").disabled = true;
     $("err").textContent = "";
-    socket = io({ reconnection: false }); // a dropped connection = you left the room
+    if (socket) { socket.removeAllListeners(); socket.disconnect(); } // never keep two connections
+    socket = io({ reconnection: false, forceNew: true }); // a dropped connection = you left the room
+    const done = () => { joining = false; $("joinBtn").disabled = $("newBtn").disabled = false; };
+    socket.on("connect_error", done);
     socket.on("connect", () => {
       socket.emit("join", roomId, (res) => {
+        done();
         if (!res.ok) { $("err").textContent = res.error; socket.disconnect(); return; }
         me = res.name;
         $("roomName").textContent = res.room;
@@ -145,7 +153,7 @@
   }
 
   function leave() {
-    if (socket) socket.disconnect();
+    if (socket) { socket.removeAllListeners(); socket.disconnect(); }
     socket = null; me = null;
     $("msgs").innerHTML = "";          // wipe the chat on exit
     $("chat").classList.add("hidden");
