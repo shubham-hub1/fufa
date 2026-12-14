@@ -260,15 +260,8 @@
   }
   .toast.show { opacity: 1; }
 
-  .credit {
-    position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom));
-    text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .02em; pointer-events: none;
-  }
-  .credit b { color: var(--text); font-weight: 600; text-shadow: 0 0 10px rgba(255,46,136,.7); }
   .credit-line { align-self: center; font-size: 12px; color: var(--muted); opacity: .8; margin: 2px 0 6px; }
   .credit-line b { color: var(--text); font-weight: 600; }
-  #join:not(.hidden) ~ .credit { display: block; }
-  .credit { display: none; }
 
   @media (max-width: 520px) {
     #chat { border: 0; }
@@ -310,7 +303,6 @@
 
   <p class="fine">You'll get a random Demon Slayer name like Rengoku-42 each time you join. Photos are always view-only.</p>
 </main>
-<p class="credit">Made with ❤️ and 🚬 by <b>Shubham Jha</b></p>
 
 <section id="chat" class="hidden" aria-label="Chat room">
   <header>
