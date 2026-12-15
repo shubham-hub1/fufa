@@ -316,6 +316,66 @@
     .icon-btn { padding: 0 10px; }
     .group { max-width: 92%; }
   }
+  /* ---------- Video call ---------- */
+  #callBar {
+    display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: 14px;
+    background: linear-gradient(90deg, rgba(255,46,136,.18), rgba(0,229,255,.10));
+    border-bottom: 1px solid var(--line);
+  }
+  #callBar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--magenta); box-shadow: 0 0 10px var(--magenta); animation: pulse 1.2s infinite; flex: none; }
+  #callBar span { flex: 1; min-width: 0; }
+  #callBar button { height: 34px; padding: 0 14px; font-weight: 700; background: var(--magenta); color: #fff; --cut: 8px; }
+
+  #call { position: fixed; inset: 0; z-index: 44; background: #04030F; display: flex; flex-direction: column; }
+  .call-top {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    padding-top: max(12px, env(safe-area-inset-top)); font-family: var(--mono); font-size: 13px; color: var(--muted);
+  }
+  .call-top b { color: var(--volt); font-weight: 600; }
+  .call-top .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #callGrid { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 8px; position: relative; }
+  #callGrid.n1 { grid-template: 1fr / 1fr; }
+  #callGrid.n3, #callGrid.n4 { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; }
+  #callGrid.n3 .tile.self { grid-column: 1 / -1; }
+  #callGrid.n2 { display: block; }
+  #callGrid.n2 .tile:not(.self) { position: absolute; inset: 0 8px; }
+  #callGrid.n2 .tile.self {
+    position: absolute; right: 18px; bottom: 10px; width: 30%; max-width: 190px; aspect-ratio: 3 / 4; height: auto; z-index: 2;
+  }
+  .tile { position: relative; background: #0B0926; overflow: hidden; min-height: 0; --cut: 14px; animation: boot .5s cubic-bezier(.2,.8,.2,1) both; }
+  .tile::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .tile.self::before { box-shadow: inset 0 0 0 2px var(--magenta); }
+  .tile .tag, .tile .state { z-index: 2; }
+  .tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0B0926; }
+  .tile.self video { transform: scaleX(-1); }
+  .tile.self.back video { transform: none; }
+  .tile .tag {
+    position: absolute; left: 8px; bottom: 8px; font-family: var(--mono); font-size: 12px;
+    padding: 3px 8px; background: rgba(7,6,26,.75); color: var(--text); display: flex; gap: 6px; align-items: center;
+  }
+  .tile .tag .muted { color: var(--magenta); display: none; }
+  .tile.mic-off .tag .muted { display: inline; }
+  .tile .state { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; padding: 12px; pointer-events: none; }
+  .tile .state:empty { display: none; }
+  .tile.cam-off video { visibility: hidden; }
+  .tile.cam-off::after {
+    content: attr(data-initials); position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 600; font-size: 34px; color: var(--cyan); text-shadow: 0 0 14px var(--cyan);
+  }
+  .call-controls {
+    display: flex; justify-content: center; align-items: center; gap: 14px; padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .cc {
+    width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .cc svg { width: 22px; height: 22px; }
+  .cc.off { background: var(--text); color: var(--void); }
+  .cc.hang { background: #E5294A; color: #fff; box-shadow: 0 0 22px rgba(229,41,74,.5); width: 62px; height: 62px; }
+  .cc.hang svg { width: 26px; height: 26px; }
+  .call-min { height: 34px; padding: 0 12px; color: var(--cyan); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--ui); font-weight: 600; --cut: 8px; }
+
   @media (max-height: 700px) {
     .glitch { font-size: clamp(72px, 22vw, 110px); }
     .tagline { margin-top: 10px; }
@@ -363,6 +423,10 @@
       <div class="room-code"><span class="room-name">#<span id="roomName"></span></span><span class="badge" id="modeBadge"></span></div>
       <div class="room-meta"><span class="live"></span><span><span id="online">1</span> here · you're <b id="me"></b></span></div>
     </div>
+    <button class="icon-btn cut" id="callBtn" title="Start a video call" aria-label="Video call">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="1"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>
+      <span class="label">Call</span>
+    </button>
     <button class="icon-btn cut" id="copyBtn" title="Copy invite link">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
       <span class="label">Invite</span>
@@ -373,6 +437,10 @@
     </button>
   </header>
 
+  <div id="callBar" class="hidden">
+    <i class="dot"></i><span id="callBarText">Video call live</span>
+    <button class="cut" id="callBarBtn">Join</button>
+  </div>
   <div id="msgs" aria-live="polite"></div>
   <div id="typing"></div>
 
@@ -391,6 +459,28 @@
     </button>
   </form>
 </section>
+
+<div id="call" class="hidden" role="dialog" aria-label="Video call">
+  <div class="call-top">
+    <span class="grow">Video call · <b id="callCount">1</b> of 4</span>
+    <button class="call-min cut" id="callMin">Back to chat</button>
+  </div>
+  <div id="callGrid" class="n1"></div>
+  <div class="call-controls">
+    <button class="cc" id="micBtn" aria-label="Mute microphone" title="Mute">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+    </button>
+    <button class="cc" id="vidBtn" aria-label="Turn camera off" title="Camera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="1"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/></svg>
+    </button>
+    <button class="cc" id="flipCallBtn" aria-label="Switch camera" title="Switch camera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+    </button>
+    <button class="cc hang" id="hangBtn" aria-label="Leave call" title="Leave call">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-3.3 0-6.3 1-8.6 2.8-.6.5-.8 1.4-.3 2l1.6 2c.4.5 1.1.7 1.7.4l2.3-1c.5-.2.8-.7.8-1.3v-1.6c1.6-.5 3.4-.5 5 0v1.6c0 .6.3 1.1.8 1.3l2.3 1c.6.3 1.3.1 1.7-.4l1.6-2c.5-.6.3-1.5-.3-2C18.3 10 15.3 9 12 9z"/></svg>
+    </button>
+  </div>
+</div>
 
 <div id="camera" class="hidden" aria-modal="true" role="dialog" aria-label="Camera">
   <div class="cam-stage">
@@ -748,6 +838,7 @@
 
   async function openCamera() {
     if (!socket) return;
+    if (call) { toast("Leave the video call to take a photo"); return; }
     // Old browsers without live camera support: use the phone's camera app instead.
     if (!navigator.mediaDevices?.getUserMedia) { $("camInput").click(); return; }
     $("camera").classList.remove("hidden");
@@ -798,6 +889,209 @@
     visualViewport.addEventListener("resize", fit);
   }
 
+  /* ---------------- Video call ---------------- */
+  // Video goes straight between devices (WebRTC); the server only passes setup messages.
+  let call = null;      // { local, peers: Map(id -> {pc, name, tile, queue}), ice, facing, mic, cam }
+  let callCount = 0;
+
+  function updateCallBar() {
+    const bar = $("callBar");
+    if (callCount > 0 || call) {
+      bar.classList.remove("hidden");
+      $("callBarText").textContent = call
+        ? "You're in the video call · " + callCount + " in call"
+        : "Video call live · " + callCount + " in call";
+      $("callBarBtn").textContent = call ? "Open" : (callCount >= 4 ? "Full" : "Join");
+      $("callBarBtn").disabled = !call && callCount >= 4;
+    } else bar.classList.add("hidden");
+    $("callCount").textContent = Math.max(callCount, call ? 1 : 0);
+  }
+
+  function makeTile(name, self) {
+    const t = document.createElement("div");
+    t.className = "tile cut" + (self ? " self" : "");
+    t.dataset.initials = initials(name);
+    const v = document.createElement("video");
+    v.autoplay = true; v.playsInline = true;
+    if (self) v.muted = true;
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    tag.innerHTML = '<span class="muted">mic off</span>';
+    tag.prepend(document.createTextNode(self ? "You" : name));
+    const st = document.createElement("div");
+    st.className = "state";
+    if (!self) st.textContent = "Connecting…";
+    t.append(v, st, tag);
+    $("callGrid").append(t);
+    layoutCall();
+    return t;
+  }
+
+  function layoutCall() {
+    const n = Math.min($("callGrid").children.length, 4);
+    $("callGrid").className = "n" + Math.max(n, 1);
+  }
+
+  function sendSignal(to, data) { socket?.emit("call-signal", { to, data }); }
+
+  function addPeer(id, name, iStart) {
+    const pc = new RTCPeerConnection({ iceServers: call.ice });
+    const peer = { pc, name, tile: makeTile(name, false), queue: [] };
+    call.peers.set(id, peer);
+    call.local.getTracks().forEach((t) => pc.addTrack(t, call.local));
+    // tell the other side our current mic/camera state once connected
+    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(id, { candidate: e.candidate.toJSON() }); };
+    pc.ontrack = (e) => {
+      const v = peer.tile.querySelector("video");
+      if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); }
+    };
+    pc.onconnectionstatechange = () => {
+      const st = peer.tile.querySelector(".state");
+      const s = pc.connectionState;
+      if (s === "connected") { st.textContent = ""; sendSignal(id, { state: { mic: call.mic, cam: call.cam } }); }
+      else if (s === "disconnected") st.textContent = "Reconnecting…";
+      else if (s === "failed") st.textContent = "Couldn't connect. This network may block calls.";
+    };
+    if (iStart) {
+      pc.createOffer()
+        .then((o) => pc.setLocalDescription(o))
+        .then(() => sendSignal(id, { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } }))
+        .catch((e) => console.warn("offer failed", e));
+    }
+    return peer;
+  }
+
+  async function onSignal({ from, name, data }) {
+    if (!call || !data) return;
+    let peer = call.peers.get(from);
+    if (!peer) {
+      if (!data.sdp || data.sdp.type !== "offer") return;   // only a newcomer's offer creates a peer
+      peer = addPeer(from, name, false);
+    }
+    const pc = peer.pc;
+    try {
+      if (data.sdp) {
+        await pc.setRemoteDescription(data.sdp);
+        for (const c of peer.queue) await pc.addIceCandidate(c).catch(() => {});
+        peer.queue = [];
+        if (data.sdp.type === "offer") {
+          await pc.setLocalDescription(await pc.createAnswer());
+          sendSignal(from, { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+        }
+      } else if (data.candidate) {
+        if (pc.remoteDescription) await pc.addIceCandidate(data.candidate).catch(() => {});
+        else peer.queue.push(data.candidate);
+      } else if (data.state) {
+        peer.tile.classList.toggle("mic-off", !data.state.mic);
+        peer.tile.classList.toggle("cam-off", !data.state.cam);
+      }
+    } catch (e) { console.warn("signal error", e); }
+  }
+
+  function removePeer(id) {
+    const peer = call?.peers.get(id);
+    if (!peer) return;
+    peer.pc.close();
+    peer.tile.remove();
+    call.peers.delete(id);
+    layoutCall();
+  }
+
+  async function getMedia(facing) {
+    const audio = { echoCancellation: true, noiseSuppression: true };
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }, audio
+      });
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") throw e;
+      return await navigator.mediaDevices.getUserMedia({ audio }); // no camera: join with voice only
+    }
+  }
+
+  let callStarting = false;
+  async function startCall() {
+    if (call) { $("call").classList.remove("hidden"); return; }
+    if (!socket || callStarting) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) { toast("This browser can't do video calls"); return; }
+    callStarting = true;
+    $("callBtn").disabled = true;
+    let local;
+    try { local = await getMedia("user"); }
+    catch {
+      callStarting = false; $("callBtn").disabled = false;
+      toast("Allow camera and microphone in your browser's site settings to join");
+      return;
+    }
+    socket.emit("call-join", (res) => {
+      callStarting = false; $("callBtn").disabled = false;
+      if (!res?.ok) { local.getTracks().forEach((t) => t.stop()); toast(res?.error || "Couldn't join the call"); return; }
+      call = { local, peers: new Map(), ice: res.iceServers, facing: "user", mic: true, cam: local.getVideoTracks().length > 0 };
+      const me = makeTile(me_name(), true);
+      call.selfTile = me;
+      const v = me.querySelector("video"); v.srcObject = local; v.play().catch(() => {});
+      if (!call.cam) me.classList.add("cam-off");
+      setBtn("micBtn", true); setBtn("vidBtn", call.cam);
+      res.peers.forEach((p) => addPeer(p.id, p.name, true)); // the newcomer calls everyone already there
+      $("call").classList.remove("hidden");
+      updateCallBar();
+    });
+  }
+  const me_name = () => me || "You";
+
+  function endCall(tellServer = true) {
+    if (!call) return;
+    if (tellServer) socket?.emit("call-leave");
+    for (const id of [...call.peers.keys()]) removePeer(id);
+    call.local.getTracks().forEach((t) => t.stop());
+    $("callGrid").innerHTML = "";
+    $("call").classList.add("hidden");
+    call = null;
+    updateCallBar();
+  }
+
+  function setBtn(id, on) { $(id).classList.toggle("off", !on); }
+  function broadcastState() { for (const id of call.peers.keys()) sendSignal(id, { state: { mic: call.mic, cam: call.cam } }); }
+
+  $("micBtn").onclick = () => {
+    if (!call) return;
+    call.mic = !call.mic;
+    call.local.getAudioTracks().forEach((t) => (t.enabled = call.mic));
+    setBtn("micBtn", call.mic);
+    call.selfTile.classList.toggle("mic-off", !call.mic);
+    broadcastState();
+  };
+  $("vidBtn").onclick = () => {
+    if (!call || !call.local.getVideoTracks().length) { toast("No camera available"); return; }
+    call.cam = !call.cam;
+    call.local.getVideoTracks().forEach((t) => (t.enabled = call.cam));
+    setBtn("vidBtn", call.cam);
+    call.selfTile.classList.toggle("cam-off", !call.cam);
+    broadcastState();
+  };
+  $("flipCallBtn").onclick = async () => {
+    if (!call || !call.local.getVideoTracks().length) return;
+    const next = call.facing === "user" ? "environment" : "user";
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: next, width: { ideal: 640 }, height: { ideal: 480 } } });
+      const track = s.getVideoTracks()[0];
+      track.enabled = call.cam;
+      const old = call.local.getVideoTracks()[0];
+      for (const { pc } of call.peers.values()) {
+        const sender = pc.getSenders().find((x) => x.track && x.track.kind === "video");
+        if (sender) await sender.replaceTrack(track);
+      }
+      call.local.removeTrack(old); old.stop();
+      call.local.addTrack(track);
+      call.facing = next;
+      call.selfTile.classList.toggle("back", next === "environment");
+    } catch { toast("Couldn't switch camera"); }
+  };
+  $("hangBtn").onclick = () => endCall();
+  $("callMin").onclick = () => $("call").classList.add("hidden");
+  $("callBtn").onclick = startCall;
+  $("callBarBtn").onclick = startCall;
+
   /* ---------------- Rooms ---------------- */
 
   let joining = false;
@@ -823,6 +1117,7 @@
         $("roomName").textContent = res.room;
         $("me").textContent = me;
         $("online").textContent = res.online;
+        callCount = res.call || 0; updateCallBar();
         $("join").classList.add("hidden");
         $("chat").classList.remove("hidden");
         document.body.classList.add("in-chat");
@@ -852,6 +1147,9 @@
     socket.on("message", (m) => { addMsg(m); $("typing").innerHTML = ""; });
     socket.on("photo", (p) => { addPhoto(p); $("typing").innerHTML = ""; });
     socket.on("system", (s) => { addSys(s.text); $("online").textContent = s.online; });
+    socket.on("call-count", (n) => { callCount = n; updateCallBar(); });
+    socket.on("call-signal", onSignal);
+    socket.on("call-peer-left", removePeer);
     socket.on("typing", (name) => {
       $("typing").textContent = name + " is typing";
       const cur = document.createElement("span"); cur.className = "cursor";
@@ -860,11 +1158,14 @@
       typingTimer = setTimeout(() => ($("typing").innerHTML = ""), 1500);
     });
     socket.on("disconnect", () => {
+      endCall(false); callCount = 0; updateCallBar();
       if (!$("chat").classList.contains("hidden")) addSys("Disconnected. Leave and join again to keep chatting.");
     });
   }
 
   function leave() {
+    endCall();
+    callCount = 0; updateCallBar();
     closeCamera();
     if (socket) { socket.removeAllListeners(); socket.disconnect(); }
     socket = null; me = null; lastFrom = null; lastGroup = null;
