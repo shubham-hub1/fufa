@@ -116,8 +116,8 @@
   .modes input:focus-visible + label { outline: 2px solid var(--volt); outline-offset: -2px; }
   .mode-hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; min-height: 38px; }
   .badge { display: inline-block; font-family: var(--ui); font-size: 11px; font-weight: 700; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; }
-  .badge.live { color: var(--magenta); box-shadow: inset 0 0 0 1px var(--magenta); }
-  .badge.saved { color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+  .badge.is-live { color: var(--magenta); box-shadow: inset 0 0 0 1px var(--magenta); }
+  .badge.is-saved { color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
   .divider { display: flex; align-items: center; gap: 10px; color: var(--cyan); font-family: var(--mono); font-size: 11px; margin: 16px 0 4px; }
   .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .6; }
   .code-input {
@@ -249,6 +249,50 @@
   .round svg { width: 20px; height: 20px; }
   .attach { color: var(--cyan); box-shadow: inset 0 0 0 1px var(--line); }
   .attach:hover { box-shadow: inset 0 0 0 1px var(--cyan); }
+
+  /* ---------- Camera ---------- */
+  #camera {
+    position: fixed; inset: 0; z-index: 45; background: #04030F;
+    display: flex; flex-direction: column;
+  }
+  .cam-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+  .cam-stage video, .cam-stage canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .cam-stage video.mirror { transform: scaleX(-1); }
+  .cam-stage::after { /* viewfinder corners */
+    content: ""; position: absolute; inset: 18px; pointer-events: none;
+    --c: var(--cyan);
+    background:
+      linear-gradient(var(--c), var(--c)) top left / 28px 2px no-repeat,
+      linear-gradient(var(--c), var(--c)) top left / 2px 28px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 28px 2px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 2px 28px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 28px 2px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 2px 28px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 28px 2px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 2px 28px no-repeat;
+    filter: drop-shadow(0 0 6px var(--cyan));
+  }
+  .cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .cam-flash.go { animation: flash .35s ease-out; }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  .cam-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; color: var(--muted); }
+  .cam-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 18px 26px; padding-bottom: max(18px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: rgba(9,7,30,.9);
+  }
+  .cam-side { width: 96px; display: flex; }
+  .cam-side.right { justify-content: flex-end; }
+  .cam-btn { height: 44px; padding: 0 14px; font-weight: 600; color: var(--cyan); box-shadow: inset 0 0 0 1px var(--line); display: inline-flex; align-items: center; gap: 6px; --cut: 9px; }
+  .cam-btn:hover { box-shadow: inset 0 0 0 1px var(--cyan); }
+  .cam-btn svg { width: 18px; height: 18px; }
+  .cam-btn.send { background: var(--magenta); color: #fff; box-shadow: none; }
+  .shutter {
+    width: 74px; height: 74px; border-radius: 50%; flex: none; position: relative;
+    box-shadow: 0 0 0 3px var(--text), 0 0 24px rgba(0,229,255,.45);
+  }
+  .shutter::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--magenta); transition: transform .1s; }
+  .shutter:active::after { transform: scale(.88); }
   .send-btn { background: var(--magenta); color: #fff; }
   .send-btn:hover { box-shadow: 0 0 22px rgba(255,46,136,.6); }
 
@@ -329,12 +373,40 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>
     </button>
     <input type="file" id="fileInput" accept="image/*" hidden />
+    <button type="button" class="round attach cut" id="camBtn" aria-label="Take a photo" title="Take a view-only photo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+    </button>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden />
     <textarea id="text" class="cut" rows="1" placeholder="Message" maxlength="1000" autocomplete="off" aria-label="Message"></textarea>
     <button type="submit" class="round send-btn cut" aria-label="Send">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
     </button>
   </form>
 </section>
+
+<div id="camera" class="hidden" aria-modal="true" role="dialog" aria-label="Camera">
+  <div class="cam-stage">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camShot" class="hidden"></canvas>
+    <div class="cam-msg hidden" id="camMsg"></div>
+    <div class="cam-flash" id="camFlash"></div>
+  </div>
+  <div class="cam-bar">
+    <div class="cam-side">
+      <button class="cam-btn cut" id="camClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Close
+      </button>
+      <button class="cam-btn cut hidden" id="camRetake">Retake</button>
+    </div>
+    <button class="shutter" id="camSnap" aria-label="Take photo"></button>
+    <div class="cam-side right">
+      <button class="cam-btn cut" id="camFlip" aria-label="Switch camera" title="Switch camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+      </button>
+      <button class="cam-btn send cut hidden" id="camSend">Send</button>
+    </div>
+  </div>
+</div>
 
 <div id="viewer" class="hidden" aria-modal="true" role="dialog" aria-label="Photo viewer">
   <canvas id="viewCanvas"></canvas>
@@ -557,6 +629,30 @@
   });
   window.addEventListener("beforeprint", closeViewer);
 
+  // Shrink and re-encode any image or canvas into a JPEG small enough to send.
+  function encode(src, w, h) {
+    const tryEncode = (max, q) => {
+      const s = Math.min(max / w, max / h, 1);
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * s); c.height = Math.round(h * s);
+      c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", q);
+    };
+    let data = tryEncode(1600, .82);
+    if (data.length > 2.4e6) data = tryEncode(1200, .7);
+    if (data.length > 2.4e6) data = tryEncode(900, .6);
+    return data;
+  }
+
+  function sendPhotoData(data, onDone) {
+    if (!socket) return;
+    toast("Sending photo…");
+    socket.emit("photo", data, (res) => {
+      onDone?.();
+      if (!res?.ok) toast(res?.error || "Photo couldn't be sent");
+    });
+  }
+
   // Shrink and re-encode before sending (also strips location data from phone photos).
   function compress(file) {
     return new Promise((resolve, reject) => {
@@ -581,25 +677,104 @@
     });
   }
 
-  $("attachBtn").onclick = () => $("fileInput").click();
-  $("fileInput").onchange = async () => {
-    const file = $("fileInput").files[0];
-    $("fileInput").value = "";
+  async function sendFile(input) {
+    const file = input.files[0];
+    input.value = "";
     if (!file || !socket) return;
     if (!file.type.startsWith("image/")) { toast("Pick an image file"); return; }
-    $("attachBtn").disabled = true;
-    toast("Sending photo…");
+    $("attachBtn").disabled = $("camBtn").disabled = true;
+    const unlock = () => { $("attachBtn").disabled = $("camBtn").disabled = false; };
+    try { sendPhotoData(await compress(file), unlock); }
+    catch { unlock(); toast("That file couldn't be read as a photo"); }
+  }
+  $("attachBtn").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = () => sendFile($("fileInput"));
+  $("camInput").onchange = () => sendFile($("camInput"));
+
+  /* ---------------- Camera ---------------- */
+  let camStream = null, facing = "environment", shotReady = false;
+
+  function camMode(taken) {
+    shotReady = taken;
+    $("camVideo").classList.toggle("hidden", taken);
+    $("camShot").classList.toggle("hidden", !taken);
+    $("camSnap").classList.toggle("hidden", taken);
+    $("camClose").classList.toggle("hidden", taken);
+    $("camFlip").classList.toggle("hidden", taken);
+    $("camRetake").classList.toggle("hidden", !taken);
+    $("camSend").classList.toggle("hidden", !taken);
+  }
+
+  function stopStream() {
+    if (camStream) camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+    $("camVideo").srcObject = null;
+  }
+
+  async function startStream() {
+    stopStream();
+    $("camMsg").classList.add("hidden");
     try {
-      const data = await compress(file);
-      socket.emit("photo", data, (res) => {
-        $("attachBtn").disabled = false;
-        if (!res?.ok) toast(res?.error || "Photo couldn't be sent");
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false
       });
-    } catch {
-      $("attachBtn").disabled = false;
-      toast("That file couldn't be read as a photo");
+      $("camVideo").srcObject = camStream;
+      $("camVideo").classList.toggle("mirror", facing === "user");
+    } catch (e) {
+      const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+      $("camMsg").textContent = denied
+        ? "Camera access was blocked. Allow the camera in your browser's site settings, then try again."
+        : "No camera found on this device.";
+      $("camMsg").classList.remove("hidden");
     }
+  }
+
+  async function openCamera() {
+    if (!socket) return;
+    // Old browsers without live camera support: use the phone's camera app instead.
+    if (!navigator.mediaDevices?.getUserMedia) { $("camInput").click(); return; }
+    $("camera").classList.remove("hidden");
+    camMode(false);
+    await startStream();
+  }
+
+  function closeCamera() {
+    stopStream();
+    const c = $("camShot");
+    c.width = c.height = 0;               // forget the picture
+    $("camera").classList.add("hidden");
+  }
+
+  $("camBtn").onclick = openCamera;
+  $("camClose").onclick = closeCamera;
+  $("camFlip").onclick = () => { facing = facing === "user" ? "environment" : "user"; startStream(); };
+  $("camRetake").onclick = () => { camMode(false); if (!camStream) startStream(); };
+
+  $("camSnap").onclick = () => {
+    const v = $("camVideo");
+    if (!camStream || !v.videoWidth) return;
+    const c = $("camShot");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    const ctx = c.getContext("2d");
+    if (facing === "user") { ctx.translate(c.width, 0); ctx.scale(-1, 1); } // save selfies the way you saw them
+    ctx.drawImage(v, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const f = $("camFlash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+    camMode(true);
   };
+
+  $("camSend").onclick = () => {
+    const c = $("camShot");
+    if (!shotReady || !c.width) return;
+    const data = encode(c, c.width, c.height);
+    closeCamera();
+    sendPhotoData(data);
+  };
+
+  // Turn the camera off if the app is switched away.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !$("camera").classList.contains("hidden")) closeCamera();
+  });
 
   /* ---------------- Rooms ---------------- */
 
@@ -630,7 +805,7 @@
         $("chat").classList.remove("hidden");
         inSaved = !!res.saved;
         $("modeBadge").textContent = inSaved ? "Saved" : "Vanishing";
-        $("modeBadge").className = "badge " + (inSaved ? "saved" : "live");
+        $("modeBadge").className = "badge " + (inSaved ? "is-saved" : "is-live");
         history.replaceState(null, "", "?room=" + encodeURIComponent(res.room) + (inSaved ? "&saved=1" : ""));
         lastFrom = null; lastGroup = null;
         addCredit();
@@ -667,6 +842,7 @@
   }
 
   function leave() {
+    closeCamera();
     if (socket) { socket.removeAllListeners(); socket.disconnect(); }
     socket = null; me = null; lastFrom = null; lastGroup = null;
     photos.clear();                      // forget every photo
