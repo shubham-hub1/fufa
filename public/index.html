@@ -24,11 +24,11 @@
     --cut: 12px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
+  html { height: 100%; }
   body {
     font-family: var(--ui); font-size: 16px; line-height: 1.45;
     background: var(--void); color: var(--text);
-    height: 100dvh; display: flex; overflow: hidden; -webkit-font-smoothing: antialiased;
+    min-height: 100dvh; display: flex; overflow-x: hidden; -webkit-font-smoothing: antialiased;
   }
   .hidden { display: none !important; }
   button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
@@ -63,7 +63,8 @@
   .cut { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
 
   /* ---------- Join screen ---------- */
-  #join { margin: auto; width: min(460px, 100%); padding: 28px 22px; }
+  #join { margin: auto; width: min(460px, 100%); padding: 28px 22px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+  body.in-chat { height: 100dvh; overflow: hidden; }
 
   .glitch {
     position: relative; font-weight: 700; letter-spacing: -0.02em; line-height: .85;
@@ -155,12 +156,14 @@
   }
   .mini-mark { font-weight: 700; font-size: 24px; line-height: 1; text-shadow: 0 0 10px rgba(0,229,255,.6); }
   .room-info { flex: 1; min-width: 0; }
-  .room-code { font-family: var(--mono); font-weight: 600; font-size: 16px; color: var(--volt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-code { display: flex; align-items: center; min-width: 0; font-family: var(--mono); font-weight: 600; font-size: 16px; color: var(--volt); }
+  .room-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .room-code .badge { flex: none; }
   .room-meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
   .live { width: 7px; height: 7px; background: var(--volt); box-shadow: 0 0 8px var(--volt); flex: none; animation: pulse 2s infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
   .icon-btn {
-    height: 38px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--cyan);
+    height: 42px; min-width: 42px; justify-content: center; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--cyan);
     display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 0 0 0 1px var(--line);
     --cut: 8px;
   }
@@ -207,7 +210,7 @@
   /* ---------- Locked photo card ---------- */
   .photo-card {
     position: relative; cursor: pointer; width: fit-content; max-width: 100%;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
     animation: slideIn .28s cubic-bezier(.2,.8,.2,1);
     --cut: 12px;
   }
@@ -313,6 +316,11 @@
     .icon-btn { padding: 0 10px; }
     .group { max-width: 92%; }
   }
+  @media (max-height: 700px) {
+    .glitch { font-size: clamp(72px, 22vw, 110px); }
+    .tagline { margin-top: 10px; }
+    .sub { margin-bottom: 16px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -352,7 +360,7 @@
   <header>
     <span class="mini-mark" aria-hidden="true">fufa</span>
     <div class="room-info">
-      <div class="room-code">#<span id="roomName"></span><span class="badge" id="modeBadge"></span></div>
+      <div class="room-code"><span class="room-name">#<span id="roomName"></span></span><span class="badge" id="modeBadge"></span></div>
       <div class="room-meta"><span class="live"></span><span><span id="online">1</span> here · you're <b id="me"></b></span></div>
     </div>
     <button class="icon-btn cut" id="copyBtn" title="Copy invite link">
@@ -567,7 +575,16 @@
       t.textContent = clock(time);
       card.append(thumb, veil, t);
 
-      card.addEventListener("pointerdown", (e) => { e.preventDefault(); openViewer(id); });
+      // Mouse: opens at once. Touch: opens after a short hold, so a swipe still scrolls the chat.
+      let holdTimer = null, startY = 0;
+      card.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") { e.preventDefault(); openViewer(id); return; }
+        startY = e.clientY;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => openViewer(id), 160);
+      });
+      card.addEventListener("pointermove", (e) => { if (Math.abs(e.clientY - startY) > 10) clearTimeout(holdTimer); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => card.addEventListener(ev, () => clearTimeout(holdTimer)));
       card.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); openViewer(id); } });
       card.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") closeViewer(); });
 
@@ -776,6 +793,11 @@
     if (document.hidden && !$("camera").classList.contains("hidden")) closeCamera();
   });
 
+  if (window.visualViewport) {
+    const fit = () => { if (document.body.classList.contains("in-chat")) document.body.style.height = visualViewport.height + "px"; };
+    visualViewport.addEventListener("resize", fit);
+  }
+
   /* ---------------- Rooms ---------------- */
 
   let joining = false;
@@ -803,6 +825,7 @@
         $("online").textContent = res.online;
         $("join").classList.add("hidden");
         $("chat").classList.remove("hidden");
+        document.body.classList.add("in-chat");
         inSaved = !!res.saved;
         $("modeBadge").textContent = inSaved ? "Saved" : "Vanishing";
         $("modeBadge").className = "badge " + (inSaved ? "is-saved" : "is-live");
@@ -851,6 +874,8 @@
     $("typing").innerHTML = "";
     $("chat").classList.add("hidden");
     $("join").classList.remove("hidden");
+    document.body.classList.remove("in-chat");
+    document.body.style.height = "";
     history.replaceState(null, "", location.pathname);
     $("roomInput").focus();
   }
